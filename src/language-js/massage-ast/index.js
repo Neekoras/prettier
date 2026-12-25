@@ -1,7 +1,9 @@
+import { getRaw } from "../utilities/get-raw.js";
 import { isMeaningfulEmptyStatement } from "../utilities/is-meaningful-empty-statement.js";
 import {
   isArrayExpression,
   isBigIntLiteral,
+  isJsxElement,
   isStringLiteral,
 } from "../utilities/node-types.js";
 import { cleanChainExpression } from "./chain-expression.js";
@@ -72,7 +74,22 @@ function massageAstNode(original, cloned, parent) {
 
   // We move text around, including whitespaces and add {" "}
   if (original.type === "JSXText") {
+    if (
+      isJsxElement(parent) &&
+      parent.children.length === 1 &&
+      /^ {2,}$/.test(getRaw(original))
+    ) {
+      return { type: "JSXText", value: getRaw(original) };
+    }
     return null;
+  }
+  if (
+    original.type === "JSXExpressionContainer" &&
+    isJsxElement(parent) &&
+    isStringLiteral(original.expression) &&
+    /^ {2,}$/.test(original.expression.value)
+  ) {
+    return { type: "JSXText", value: original.expression.value };
   }
   if (
     original.type === "JSXExpressionContainer" &&

@@ -116,10 +116,22 @@ function printJsxElementInternal(path, options, print) {
 
   const isMdxBlock = path.parent.rootMarker === "mdx";
 
-  const rawJsxWhitespace = options.singleQuote ? "{' '}" : '{" "}';
+  // A run of spaces that is itself the only child is a string, not a
+  // separator. On a line break, preserve its length inside the expression.
+  const spaces =
+    node.children.length === 1 &&
+    node.children[0].type === "JSXText" &&
+    /^ {2,}$/.test(getRaw(node.children[0]))
+      ? getRaw(node.children[0])
+      : " ";
+  const quote = options.singleQuote ? "'" : '"';
+  const rawJsxWhitespace =
+    spaces.length === 1
+      ? `{${quote} ${quote}}`
+      : wrapJsxExpression(quote + spaces + quote);
   const whitespace = isMdxBlock
     ? line
-    : ifBreak([rawJsxWhitespace, softline], " ");
+    : ifBreak([rawJsxWhitespace, softline], spaces);
 
   const isFacebookTranslationTag = node.openingElement?.name?.name === "fbt";
 
@@ -599,9 +611,13 @@ function printJsxExpressionContainer(path, options, print) {
     return group(["{", print("expression"), lineSuffixBoundary, "}"]);
   }
 
+  return wrapJsxExpression(print("expression"));
+}
+
+function wrapJsxExpression(expression) {
   return group([
     "{",
-    indent([softline, print("expression")]),
+    indent([softline, expression]),
     softline,
     lineSuffixBoundary,
     "}",

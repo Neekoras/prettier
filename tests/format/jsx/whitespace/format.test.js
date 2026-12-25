@@ -6,6 +6,18 @@ runFormatTest(
     importMeta: import.meta,
     snippets: [
       {
+        code: "const x = <MyComponent>   </MyComponent>",
+        output: "const x = <MyComponent>   </MyComponent>;",
+      },
+      {
+        code: "const x = <>    </>",
+        output: "const x = <>    </>;",
+      },
+      {
+        code: "<X a b>   </X>",
+        output: '<X a b>\n  {"   "}\n</X>;',
+      },
+      {
         code: "spaces = <div>]   [</div>",
         output: "spaces = <div>] [</div>;",
       },
