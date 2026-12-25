@@ -47,14 +47,35 @@ import {
   isNode,
 } from "./utilities.js";
 
-function genericPrint(path, options, print) {
+function genericPrint(path, options, print, args) {
   const { node } = path;
 
   /** @type {Doc[]} */
   const parts = [];
 
   if (node.type !== "mappingValue" && hasLeadingComments(node)) {
-    parts.push([join(hardline, path.map(print, "leadingComments")), hardline]);
+    // A comment above the first dash can line up with the item after `- `,
+    // just like an end comment between subsequent items.
+    const firstItem =
+      node.type === "sequence" &&
+      args?.itemIndent &&
+      !isNode(node.children[0].content, ["blockLiteral", "blockFolded"]) &&
+      !hasPrettierIgnore(path)
+        ? node.children[0].content
+        : undefined;
+    const start =
+      firstItem &&
+      [firstItem, firstItem.anchor, firstItem.tag]
+        .filter(Boolean)
+        .sort((a, b) => locStart(a) - locStart(b))[0].position.start;
+    const comments = path.map(({ node: comment }) => {
+      const doc = print();
+      return start?.column === comment.position.start.column &&
+        firstItem.position.start.line === node.position.start.line
+        ? [args.itemIndent, doc]
+        : doc;
+    }, "leadingComments");
+    parts.push([join(hardline, comments), hardline]);
   }
 
   const tagAndAnchor = ["tag", "anchor"].filter((property) => node[property]);
@@ -115,7 +136,7 @@ function genericPrint(path, options, print) {
       ),
     );
   } else {
-    parts.push(group(printNode(path, options, print)));
+    parts.push(group(printNode(path, options, print, args)));
   }
 
   if (hasTrailingComment(node) && !isNode(node, ["document", "documentHead"])) {
@@ -169,7 +190,7 @@ function genericPrint(path, options, print) {
   return parts;
 }
 
-function printNode(path, options, print) {
+function printNode(path, options, print, args) {
   const { node } = path;
   switch (node.type) {
     case "root": {
@@ -382,7 +403,7 @@ function printNode(path, options, print) {
       return ["- ", alignWithSpaces(2, node.content ? print("content") : "")];
     case "mappingKey":
     case "mappingValue":
-      return !node.content ? "" : print("content");
+      return !node.content ? "" : print("content", args);
     case "mappingItem":
     case "flowMappingItem":
       return printMappingItem(path, options, print);

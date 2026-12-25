@@ -49,9 +49,8 @@ function printMappingItem(path, options, print) {
     return ["? ", alignWithSpaces(2, printedKey)];
   }
 
-  const printedValue = print("value");
   if (isEmptyMappingKey) {
-    return [": ", alignWithSpaces(2, printedValue)];
+    return [": ", alignWithSpaces(2, print("value"))];
   }
 
   // force explicit Key
@@ -62,9 +61,20 @@ function printMappingItem(path, options, print) {
       hardline,
       ...path.map(() => [print(), hardline], "value", "leadingComments"),
       ": ",
-      alignWithSpaces(2, printedValue),
+      alignWithSpaces(2, print("value")),
     ];
   }
+
+  const groupId = Symbol("mappingKey");
+  const simpleKey = isSimpleKey(key, options);
+  // An explicit value starts after `: `, so its first comment is already
+  // indented. An implicit one starts on its own line.
+  const printedValue =
+    value.content?.type === "sequence" && hasLeadingComments(value.content)
+      ? print("value", {
+          itemIndent: simpleKey ? "  " : ifBreak("", "  ", { groupId }),
+        })
+      : print("value");
 
   // force singleline
   if (
@@ -82,7 +92,6 @@ function printMappingItem(path, options, print) {
     return [printedKey, spaceBeforeColon, ": ", printedValue];
   }
 
-  const groupId = Symbol("mappingKey");
   const groupedKey = group([
     ifBreak("? "),
     group(alignWithSpaces(2, printedKey), { id: groupId }),
@@ -132,13 +141,7 @@ function printMappingItem(path, options, print) {
   // If a key is definitely single-line, forcibly use implicit style to avoid edge cases (very long
   // keys) that would otherwise trigger explicit style as if it was multiline.
   // In those cases, explicit style makes the line even longer and causes confusion.
-  if (
-    isAbsolutelyPrintedAsSingleLineNode(key.content, options) &&
-    !hasLeadingComments(key.content) &&
-    !hasMiddleComments(key.content) &&
-    !hasTrailingComment(key.content) &&
-    !hasEndComments(key)
-  ) {
+  if (simpleKey) {
     return conditionalGroup([[printedKey, implicitMappingValue]]);
   }
 
@@ -149,6 +152,16 @@ function printMappingItem(path, options, print) {
       ifBreak(explicitMappingValue, implicitMappingValue, { groupId }),
     ],
   ]);
+}
+
+function isSimpleKey(key, options) {
+  return (
+    isAbsolutelyPrintedAsSingleLineNode(key.content, options) &&
+    !hasLeadingComments(key.content) &&
+    !hasMiddleComments(key.content) &&
+    !hasTrailingComment(key.content) &&
+    !hasEndComments(key)
+  );
 }
 
 function isAbsolutelyPrintedAsSingleLineNode(node, options) {

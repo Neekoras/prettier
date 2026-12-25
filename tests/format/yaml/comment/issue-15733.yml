@@ -1,0 +1,20 @@
+properties:
+    # Test 1
+  - test1: test1
+    # Test 2
+  - test2: test2
+    # Test 3
+  - test3: test3
+
+other: # list
+  # whole list
+    # first item
+  - a
+    # second item
+  - b
+
+regular:
+  # first
+  - a
+  # second
+  - b
