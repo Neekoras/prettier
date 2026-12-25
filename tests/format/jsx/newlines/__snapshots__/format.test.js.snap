@@ -1,5 +1,30 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`inline-comment.js format 1`] = `
+====================================options=====================================
+parsers: ["babel", "typescript", "flow"]
+                                                      printWidth: 80 (default) |
+=====================================input======================================
+<tr>
+  <td>first</td>
+
+  <td>second</td> {/* inline */}
+
+  <td>third</td>
+</tr>;
+
+=====================================output=====================================
+<tr>
+  <td>first</td>
+
+  <td>second</td> {/* inline */}
+
+  <td>third</td>
+</tr>;
+
+================================================================================
+`;
+
 exports[`test.js format 1`] = `
 ====================================options=====================================
 parsers: ["babel", "typescript", "flow"]

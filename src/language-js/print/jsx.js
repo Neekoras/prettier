@@ -134,6 +134,13 @@ function printJsxElementInternal(path, options, print) {
   const containsText = node.children.some((child) =>
     isMeaningfulJsxText(child),
   );
+  // An inline space (e.g. before a JSX comment) still needs `fill`, but
+  // shouldn't collapse blank lines between other tags and expressions.
+  const containsNonWhitespaceText = node.children.some(
+    (child) =>
+      child.type === "JSXText" &&
+      jsxWhitespace.hasNonWhitespaceCharacter(getRaw(child)),
+  );
 
   // We can end up we multiple whitespace elements with empty string
   // content between them.
@@ -166,7 +173,7 @@ function printJsxElementInternal(path, options, print) {
         children[i + 2] === softline);
 
     if (
-      (isPairOfHardlines && containsText) ||
+      (isPairOfHardlines && containsNonWhitespaceText) ||
       isPairOfEmptyStrings ||
       isLineFollowedByJsxWhitespace ||
       isDoubleJsxWhitespace ||
